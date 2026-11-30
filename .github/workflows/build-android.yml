@@ -15,7 +15,7 @@ permissions:
 
 concurrency:
   group: android-build
-  cancel-in-progress: true
+  cancel-in-progress: false # yeni derleme, çalışan derlemenin bitmesini bekler
 
 jobs:
   build:

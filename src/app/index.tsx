@@ -5,7 +5,7 @@ import { useMemo } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { AnnouncementBar } from '../components/AnnouncementBar';
-import { HeroSlider, type HeroImage } from '../components/HeroSlider';
+import { HeroSlider } from '../components/HeroSlider';
 import { ALL, img } from '../lib/catalog';
 import { useCatalog } from '../lib/CatalogContext';
 import { openSite } from '../lib/openSite';
@@ -56,12 +56,6 @@ export default function Home() {
   const full = Math.min(width, 700) - PAD * 2;
   const half = (full - GAP) / 2;
 
-  // Video kare alana sığmadığı için yalnızca görsel slaytları göster.
-  const slides = useMemo<HeroImage[]>(
-    () => home.slides.flatMap((s) => (s.type === 'image' ? [{ image: s.image, link: s.link }] : [])),
-    [home.slides],
-  );
-
   // "Tüm Ürünler" kapağı: kategori kapaklarında kullanılmamış, stokta olan bir ürün.
   const allCover = useMemo(() => {
     const used = new Set(categories.map((c) => c.cover));
@@ -72,7 +66,7 @@ export default function Home() {
     <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
       <AnnouncementBar text={home.announcement} />
       <HeroSlider
-        slides={slides}
+        slides={home.slides}
         onPressSlide={(s) => s.link && openSite(s.link.startsWith('http') ? s.link : `${site}${s.link}`)}
       />
       <View style={styles.section}>
