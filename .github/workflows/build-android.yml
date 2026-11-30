@@ -1,0 +1,58 @@
+name: Android APK
+
+# Android uygulamasını (APK) derler ve GitHub Releases sayfasına koyar.
+# Telefondan indirmek için: https://github.com/<kullanici>/wingz-app/releases/latest
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'src/data/catalog.json' # Katalog güncellemeleri uygulamaya internetten gelir; yeniden derlemeye gerek yok.
+      - '**.md'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - run: npm ci
+
+      - name: Android projesini oluştur
+        run: npx expo prebuild --platform android --no-install
+
+      - name: APK derle
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Release oluştur
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          cp "$APK" Wingz.apk
+          TAG="android-${{ github.run_number }}"
+          gh release create "$TAG" Wingz.apk \
+            --title "Wingz Android (derleme ${{ github.run_number }})" \
+            --notes "Telefona kurmak için aşağıdaki **Wingz.apk** dosyasına dokun ve indir. Kurarken 'bilinmeyen kaynaklara izin ver' sorulursa izin ver." \
+            --latest
