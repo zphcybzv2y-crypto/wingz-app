@@ -22,9 +22,16 @@ export type Category = {
   cover: string | null;
 };
 
+export type Slide =
+  | { type: 'video'; src: string; poster: string | null; link: string | null }
+  | { type: 'image'; image: string; link: string | null };
+
+export type Home = { announcement: string; slides: Slide[] };
+
 export type CatalogData = {
   updatedAt: string;
   site: string;
+  home?: Home;
   categories: Category[];
   products: Product[];
 };
@@ -53,6 +60,7 @@ export function buildIndex(data: CatalogData) {
   return {
     site: data.site,
     updatedAt: data.updatedAt,
+    home: data.home ?? { announcement: '', slides: [] },
     categories: data.categories,
     totalCount: products.length,
     getProducts(categorySlug: string): Product[] {

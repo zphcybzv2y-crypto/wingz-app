@@ -87,6 +87,40 @@ function toProduct(p, merchantId) {
   };
 }
 
+const themeImage = (id) =>
+  id ? `${CDN}/${id.startsWith('theme-images/') ? id : `theme-images/${id}`}/image_{size}.webp` : null;
+
+/** Ana sayfa bileşenlerinden duyuru metnini ve slaytları çıkar. */
+function readHome(pp) {
+  const val = (x) => (x && typeof x === 'object' && 'value' in x ? x.value : x);
+  let announcement = '';
+  const slides = [];
+  for (const comp of pp.propValues ?? []) {
+    const props = comp.propValues ?? {};
+    if (!announcement && typeof val(props.text) === 'string' && 'speed' in props) {
+      announcement = val(props.text).replace(/\s+/g, ' ').trim();
+    }
+    const list = val(props.animatedSlider) ?? val(props.slider) ?? null;
+    if (!slides.length && Array.isArray(list)) {
+      for (const item of list) {
+        const v = val(item) ?? {};
+        const video = val(v.video) ?? {};
+        const isVideo = val(video.isVideo) === true;
+        const mv = val(video.mobileVideo) ?? val(video.video) ?? {};
+        const link = val(v.containerLink);
+        const href = typeof link === 'string' ? link : link?.href ?? null;
+        const image = themeImage(val(v.mobileImage)?.id ?? val(v.image)?.id);
+        if (isVideo && mv.videoSrc) {
+          slides.push({ type: 'video', src: mv.videoSrc, poster: themeImage(mv.thumbnailImage?.id) ?? image, link: href });
+        } else if (image) {
+          slides.push({ type: 'image', image, link: href });
+        }
+      }
+    }
+  }
+  return { announcement, slides };
+}
+
 async function pool(items, n, fn) {
   const out = new Array(items.length);
   let next = 0;
@@ -127,6 +161,15 @@ async function main() {
     }
   }
 
+  // Ana sayfa: kayan duyuru bandı ve slayt gösterisi (video + görseller).
+  let home = { announcement: '', slides: [] };
+  try {
+    home = readHome(nextData(await get(`${SITE}/`)));
+    console.log(`Ana sayfa: ${home.slides.length} slayt.`);
+  } catch (err) {
+    console.warn(`  ! ana sayfa: ${err.message}`);
+  }
+
   let merchantId = null;
   const products = (
     await pool(productUrls, CONCURRENCY, async (url) => {
@@ -152,7 +195,8 @@ async function main() {
     const prev = JSON.parse(await readFile(OUT, 'utf8'));
     const same =
       JSON.stringify(prev.categories) === JSON.stringify(withCounts) &&
-      JSON.stringify(prev.products) === JSON.stringify(products);
+      JSON.stringify(prev.products) === JSON.stringify(products) &&
+      JSON.stringify(prev.home) === JSON.stringify(home);
     if (same && prev.updatedAt) updatedAt = prev.updatedAt;
   } catch {
     // İlk çalıştırma: önceki dosya yok.
@@ -161,6 +205,7 @@ async function main() {
   const catalog = {
     updatedAt,
     site: SITE,
+    home,
     categories: withCounts,
     products,
   };

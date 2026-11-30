@@ -1,7 +1,10 @@
 import { Image } from 'expo-image';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useState } from 'react';
 
+import { CartButton, MenuButton } from '../components/HeaderButtons';
+import { MenuDrawer } from '../components/MenuDrawer';
 import { CatalogProvider } from '../lib/CatalogContext';
 import { colors } from '../lib/theme';
 
@@ -17,6 +20,7 @@ function Logo() {
 }
 
 export default function RootLayout() {
+  const [menuOpen, setMenuOpen] = useState(false);
   return (
     <CatalogProvider>
       <StatusBar style="dark" />
@@ -29,10 +33,19 @@ export default function RootLayout() {
           headerShadowVisible: false,
           headerBackButtonDisplayMode: 'minimal',
           contentStyle: { backgroundColor: colors.bg },
+          headerRight: () => <CartButton />,
         }}
       >
-        <Stack.Screen name="index" options={{ title: 'Wingz', headerTitle: () => <Logo /> }} />
+        <Stack.Screen
+          name="index"
+          options={{
+            title: 'Wingz',
+            headerTitle: () => <Logo />,
+            headerLeft: () => <MenuButton onPress={() => setMenuOpen(true)} />,
+          }}
+        />
       </Stack>
+      <MenuDrawer open={menuOpen} onClose={() => setMenuOpen(false)} />
     </CatalogProvider>
   );
 }
