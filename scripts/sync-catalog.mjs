@@ -155,7 +155,10 @@ async function main() {
       const pp = nextData(await get(`${SITE}/${slug}`));
       const c = pp.pageSpecificData ?? {};
       const name = (c.name ?? pp.pageTitle ?? slug).trim();
-      categories.push({ slug, name });
+      // Kategori sayfasındaki ürün listesi (sitede en çok satana göre sıralı).
+      const list = (pp.propValues ?? []).map((x) => x.propValues?.productList).find((l) => l?.data?.length);
+      const top = (list?.data ?? []).map((p) => p.metaData?.slug).filter(Boolean);
+      categories.push({ slug, name, top });
     } catch (err) {
       console.warn(`  ! kategori ${slug}: ${err.message}`);
     }
@@ -182,10 +185,17 @@ async function main() {
   ).filter((p) => p && p.slug && p.price != null && p.images.length > 0);
 
   // Her kategoriye ürün sayısı ve kapak görseli ekle; boş kategorileri gizle.
+  // Kapak: kategorinin en çok satan, stokta olan ürünü (kategoriler arasında tekrar etmeden).
+  const bySlug = new Map(products.map((p) => [p.slug, p]));
+  const used = new Set();
   const withCounts = categories
-    .map((c) => {
+    .map(({ top, ...c }) => {
       const items = products.filter((p) => p.categories.includes(c.slug));
-      return { ...c, count: items.length, cover: items.find((p) => p.inStock)?.images[0] ?? null };
+      const ranked = [...top.map((s) => bySlug.get(s)).filter(Boolean), ...items];
+      const pick =
+        ranked.find((p) => p.inStock && !used.has(p.slug)) ?? ranked.find((p) => p.inStock) ?? ranked[0];
+      if (pick) used.add(pick.slug);
+      return { ...c, count: items.length, cover: pick?.images[0] ?? null };
     })
     .filter((c) => c.count > 0);
 

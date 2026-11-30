@@ -44,8 +44,7 @@
           "resizeMode": "contain",
           "backgroundColor": "#FFFFFF"
         }
-      ],
-      "expo-video"
+      ]
     ],
     "scheme": "wingz",
     "experiments": {
