@@ -1,8 +1,9 @@
 import { Image } from 'expo-image';
 import { Link } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { ALL, categories, img, totalCount } from '../lib/catalog';
+import { ALL, img } from '../lib/catalog';
+import { useCatalog } from '../lib/CatalogContext';
 import { colors } from '../lib/theme';
 
 function CategoryTile({ href, name, count, cover }: { href: string; name: string; count: number; cover?: string }) {
@@ -21,9 +22,12 @@ function CategoryTile({ href, name, count, cover }: { href: string; name: string
 }
 
 export default function Home() {
-  const allCover = categories[0]?.cover;
+  const { categories, totalCount, refreshing, refresh } = useCatalog();
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    <ScrollView
+      contentContainerStyle={styles.container}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
+    >
       <Text style={styles.tagline}>Aksesuar, tarzınızın imzasıdır.</Text>
       {categories.map((c) => (
         <CategoryTile
@@ -34,7 +38,12 @@ export default function Home() {
           cover={img(c.cover, 1080)}
         />
       ))}
-      <CategoryTile href={`/kategori/${ALL}`} name="TÜM ÜRÜNLER" count={totalCount} cover={img(allCover, 1080)} />
+      <CategoryTile
+        href={`/kategori/${ALL}`}
+        name="TÜM ÜRÜNLER"
+        count={totalCount}
+        cover={img(categories[0]?.cover, 1080)}
+      />
     </ScrollView>
   );
 }

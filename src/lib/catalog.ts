@@ -1,4 +1,4 @@
-import data from '../data/catalog.json';
+import bundled from '../data/catalog.json';
 
 export type Product = {
   id: string;
@@ -22,33 +22,54 @@ export type Category = {
   cover: string | null;
 };
 
+export type CatalogData = {
+  updatedAt: string;
+  site: string;
+  categories: Category[];
+  products: Product[];
+};
+
 export const ALL = 'tum';
+export const bundledCatalog = bundled as CatalogData;
 
-export const SITE: string = data.site;
-export const categories: Category[] = data.categories;
-
-// Stokta olanlar önce gelsin; kendi aralarında sitedeki sırayı koru.
-const products: Product[] = [...(data.products as Product[])].sort(
-  (a, b) => Number(b.inStock) - Number(a.inStock),
-);
-
-const bySlug = new Map(products.map((p) => [p.slug, p]));
-
-export function getProducts(categorySlug: string): Product[] {
-  if (categorySlug === ALL) return products;
-  return products.filter((p) => p.categories.includes(categorySlug));
+/** Uzaktan gelen JSON'un beklenen biçimde olup olmadığını kontrol et. */
+export function isCatalog(x: unknown): x is CatalogData {
+  const c = x as CatalogData;
+  return (
+    !!c &&
+    typeof c.site === 'string' &&
+    Array.isArray(c.categories) &&
+    Array.isArray(c.products) &&
+    c.products.length > 0 &&
+    typeof c.products[0]?.slug === 'string'
+  );
 }
 
-export function getProduct(slug: string): Product | undefined {
-  return bySlug.get(slug);
+/** Katalog üzerinde hızlı sorgular için yardımcı nesne. */
+export function buildIndex(data: CatalogData) {
+  // Stokta olanlar önce gelsin; kendi aralarında sitedeki sırayı koru.
+  const products = [...data.products].sort((a, b) => Number(b.inStock) - Number(a.inStock));
+  const bySlug = new Map(products.map((p) => [p.slug, p]));
+  return {
+    site: data.site,
+    updatedAt: data.updatedAt,
+    categories: data.categories,
+    totalCount: products.length,
+    getProducts(categorySlug: string): Product[] {
+      if (categorySlug === ALL) return products;
+      return products.filter((p) => p.categories.includes(categorySlug));
+    },
+    getProduct(slug: string): Product | undefined {
+      return bySlug.get(slug);
+    },
+    getCategoryName(slug: string): string {
+      if (slug === ALL) return 'TÜM ÜRÜNLER';
+      return data.categories.find((c) => c.slug === slug)?.name ?? '';
+    },
+  };
 }
 
-export function getCategoryName(slug: string): string {
-  if (slug === ALL) return 'TÜM ÜRÜNLER';
-  return categories.find((c) => c.slug === slug)?.name ?? '';
-}
-
-export const totalCount = products.length;
+export type CatalogIndex = ReturnType<typeof buildIndex>;
 
 /** CDN görsel adresi; size: 180 | 360 | 540 | 720 | 1080 */
 export function img(url: string | null | undefined, size: 180 | 360 | 540 | 720 | 1080 = 540) {

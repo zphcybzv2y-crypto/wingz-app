@@ -13,11 +13,13 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { discountPercent, formatPrice, getProduct, img, SITE } from '../../lib/catalog';
+import { discountPercent, formatPrice, img } from '../../lib/catalog';
+import { useCatalog } from '../../lib/CatalogContext';
 import { colors } from '../../lib/theme';
 
 export default function ProductScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
+  const { getProduct, site } = useCatalog();
   const product = getProduct(slug);
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -34,7 +36,7 @@ export default function ProductScreen() {
 
   const pct = discountPercent(product);
   const openOnSite = () =>
-    WebBrowser.openBrowserAsync(`${SITE}/${product.slug}`, {
+    WebBrowser.openBrowserAsync(`${site}/${product.slug}`, {
       controlsColor: colors.text,
       toolbarColor: colors.bg,
     });

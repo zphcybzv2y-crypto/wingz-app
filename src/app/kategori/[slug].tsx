@@ -1,16 +1,18 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { ProductCard } from '../../components/ProductCard';
-import { getCategoryName, getProducts, normalize } from '../../lib/catalog';
+import { normalize } from '../../lib/catalog';
+import { useCatalog } from '../../lib/CatalogContext';
 import { colors } from '../../lib/theme';
 
 export default function CategoryScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const [query, setQuery] = useState('');
+  const { getProducts, getCategoryName, refreshing, refresh } = useCatalog();
 
-  const all = useMemo(() => getProducts(slug), [slug]);
+  const all = useMemo(() => getProducts(slug), [getProducts, slug]);
   const items = useMemo(() => {
     const q = normalize(query.trim());
     return q ? all.filter((p) => normalize(p.name).includes(q)) : all;
@@ -27,6 +29,7 @@ export default function CategoryScreen() {
         contentContainerStyle={styles.list}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
         initialNumToRender={8}
         windowSize={7}
         ListHeaderComponent={

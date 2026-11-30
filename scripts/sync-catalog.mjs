@@ -4,7 +4,7 @@
 //
 // Kullanım: npm run sync
 
-import { writeFile, mkdir } from 'node:fs/promises';
+import { writeFile, mkdir, readFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -146,8 +146,20 @@ async function main() {
     })
     .filter((c) => c.count > 0);
 
+  // Ürünler değişmediyse tarihi de değiştirme (gereksiz güncelleme olmasın).
+  let updatedAt = new Date().toISOString();
+  try {
+    const prev = JSON.parse(await readFile(OUT, 'utf8'));
+    const same =
+      JSON.stringify(prev.categories) === JSON.stringify(withCounts) &&
+      JSON.stringify(prev.products) === JSON.stringify(products);
+    if (same && prev.updatedAt) updatedAt = prev.updatedAt;
+  } catch {
+    // İlk çalıştırma: önceki dosya yok.
+  }
+
   const catalog = {
-    updatedAt: new Date().toISOString(),
+    updatedAt,
     site: SITE,
     categories: withCounts,
     products,
