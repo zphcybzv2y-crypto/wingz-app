@@ -24,7 +24,13 @@
       "package": "tr.com.wingz.app"
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "output": "single",
+      "name": "Wingz",
+      "shortName": "Wingz",
+      "lang": "tr",
+      "themeColor": "#FFFFFF",
+      "backgroundColor": "#FFFFFF"
     },
     "plugins": [
       "expo-router",
@@ -40,6 +46,9 @@
         }
       ]
     ],
-    "scheme": "wingz"
+    "scheme": "wingz",
+    "experiments": {
+      "baseUrl": "/wingz-app"
+    }
   }
 }
