@@ -39,3 +39,7 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# yedek dosyalar
+*.bundle
+wingz-app.zip

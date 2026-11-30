@@ -5,4 +5,5 @@
  *
  * Örnek: 'https://raw.githubusercontent.com/<kullanici>/wingz-app/main/src/data/catalog.json'
  */
-export const CATALOG_URL: string = '';
+export const CATALOG_URL: string =
+  'https://raw.githubusercontent.com/zphcybzv2y-crypto/wingz-app/main/src/data/catalog.json';
